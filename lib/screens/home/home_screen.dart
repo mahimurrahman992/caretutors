@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../../controllers/category_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../core/enums/view_status.dart';
 import '../../core/theme/app_text.dart';
 import '../../widgets/common/brand_title.dart';
 import '../../widgets/product/catalog_header.dart';
+import '../../widgets/product/category_chip_bar.dart';
 import '../../widgets/product/load_more_footer.dart';
 import '../../widgets/product/product_grid_shimmer.dart';
 import '../../widgets/product/product_search_field.dart';
@@ -18,6 +20,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final productController = Get.find<ProductController>();
+    final categoryController = Get.find<CategoryController>();
 
     return Scaffold(
       appBar: AppBar(title: const BrandTitle()),
@@ -31,6 +34,15 @@ class HomeScreen extends StatelessWidget {
               onClear: productController.clearSearch,
             ),
           ),
+          Obx(
+            () => CategoryChipBar(
+              categories: categoryController.categories.toList(),
+              selectedSlug: productController.selectedCategory.value?.slug,
+              isLoading: categoryController.status.value == ViewStatus.loading,
+              onSelected: productController.selectCategory,
+            ),
+          ),
+          SizedBox(height: 12.h),
           Expanded(
             child: Obx(() {
               final status = productController.status.value;

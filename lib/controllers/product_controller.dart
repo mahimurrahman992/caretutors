@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../core/constants/api_endpoints.dart';
 import '../core/constants/app_constants.dart';
 import '../core/enums/view_status.dart';
+import '../models/category.dart';
 import '../models/product.dart';
 import '../models/product_page.dart';
 import '../services/api_service.dart';
@@ -22,6 +23,7 @@ class ProductController extends GetxController {
   final RxBool loadMoreFailed = false.obs;
   final RxInt total = 0.obs;
   final RxString searchQuery = ''.obs;
+  final Rxn<Category> selectedCategory = Rxn<Category>();
 
   Timer? _debounce;
   int _requestId = 0;
@@ -30,7 +32,14 @@ class ProductController extends GetxController {
 
   String get headerTitle {
     if (searchQuery.value.isNotEmpty) return '“${searchQuery.value}”';
-    return 'All products';
+    return selectedCategory.value?.name ?? 'All products';
+  }
+
+  String get _endpoint {
+    if (searchQuery.value.isNotEmpty) return ApiEndpoints.search;
+    final category = selectedCategory.value;
+    if (category != null) return ApiEndpoints.category(category.slug);
+    return ApiEndpoints.products;
   }
 
   @override
@@ -55,6 +64,16 @@ class ProductController extends GetxController {
     final query = value.trim();
     if (query == searchQuery.value) return;
     searchQuery.value = query;
+    if (query.isNotEmpty) selectedCategory.value = null;
+    loadProducts();
+  }
+
+  void selectCategory(Category? category) {
+    if (category?.slug == selectedCategory.value?.slug && searchQuery.value.isEmpty) return;
+    _debounce?.cancel();
+    searchController.clear();
+    searchQuery.value = '';
+    selectedCategory.value = category;
     loadProducts();
   }
 
@@ -102,7 +121,7 @@ class ProductController extends GetxController {
   Future<ProductPage?> _fetchPage({required int skip}) async {
     final isSearching = searchQuery.value.isNotEmpty;
     final data = await _api.getWithoutAuth(
-      url: isSearching ? ApiEndpoints.search : ApiEndpoints.products,
+      url: _endpoint,
       query: {
         'limit': AppConstants.pageSize,
         'skip': skip,
