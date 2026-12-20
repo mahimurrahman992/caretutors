@@ -7,6 +7,7 @@ import '../../controllers/product_controller.dart';
 import '../../core/enums/view_status.dart';
 import '../../core/theme/app_text.dart';
 import '../../widgets/common/brand_title.dart';
+import '../product_details/product_details_screen.dart';
 import '../../widgets/product/catalog_header.dart';
 import '../../widgets/product/category_chip_bar.dart';
 import '../../widgets/product/load_more_footer.dart';
@@ -71,7 +72,7 @@ class HomeScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 16.w),
                       sliver: ProductSliverGrid(
                         products: productController.products.toList(),
-                        onProductTap: (product) {},
+                        onProductTap: (product) => Get.to(() => ProductDetailsScreen(initialProduct: product)),
                       ),
                     ),
                     SliverToBoxAdapter(
