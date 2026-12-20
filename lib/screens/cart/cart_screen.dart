@@ -8,8 +8,10 @@ import '../../core/theme/app_text.dart';
 import '../../widgets/cart/cart_item_tile.dart';
 import '../../widgets/common/animated_price.dart';
 import '../../widgets/common/bottom_action_bar.dart';
+import '../../widgets/common/morph_button.dart';
 import '../../widgets/common/round_icon_button.dart';
 import '../../widgets/common/status_view.dart';
+import '../checkout/checkout_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -65,12 +67,19 @@ class CartScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppText.caption('Grand total'),
+                  AppText.caption('Grand total · ${cartController.itemCount} items'),
                   AnimatedPrice(value: cartController.subtotal, size: 30),
                 ],
               ),
-              const Spacer(),
-              AppText.caption('${cartController.itemCount} items'),
+              SizedBox(width: 20.w),
+              Expanded(
+                child: MorphButton(
+                  label: 'Checkout',
+                  icon: Icons.arrow_forward_rounded,
+                  onPressed: () async => true,
+                  nextPage: () => const CheckoutScreen(),
+                ),
+              ),
             ],
           ),
         );

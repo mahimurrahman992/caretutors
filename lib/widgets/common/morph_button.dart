@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../core/routes/reveal_route.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import 'pressable_scale.dart';
@@ -16,6 +17,8 @@ class MorphButton extends StatefulWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.enabled = true,
+    this.nextPage,
+    this.clearStack = false,
   });
 
   final String label;
@@ -24,6 +27,8 @@ class MorphButton extends StatefulWidget {
   final Color? backgroundColor;
   final Color? foregroundColor;
   final bool enabled;
+  final Widget Function()? nextPage;
+  final bool clearStack;
 
   @override
   State<MorphButton> createState() => _MorphButtonState();
@@ -47,9 +52,31 @@ class _MorphButtonState extends State<MorphButton> {
       return;
     }
 
+    if (widget.nextPage != null) {
+      _openNextPage();
+      return;
+    }
+
     setState(() => _state = _MorphState.done);
     await Future.delayed(const Duration(milliseconds: 900));
     if (mounted) setState(() => _state = _MorphState.idle);
+  }
+
+  void _openNextPage() {
+    final box = context.findRenderObject() as RenderBox;
+    final center = box.localToGlobal(box.size.center(Offset.zero));
+    final route = RevealRoute(page: widget.nextPage!(), center: center, startRadius: box.size.height / 2);
+    final navigator = Navigator.of(context);
+
+    if (widget.clearStack) {
+      navigator.pushAndRemoveUntil(route, (existingRoute) => existingRoute.isFirst);
+    } else {
+      navigator.push(route);
+    }
+
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted) setState(() => _state = _MorphState.idle);
+    });
   }
 
   @override
