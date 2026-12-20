@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -11,6 +13,7 @@ import '../services/api_service.dart';
 class ProductController extends GetxController {
   final ApiService _api = ApiService.to;
   final ScrollController scrollController = ScrollController();
+  final TextEditingController searchController = TextEditingController();
 
   final RxList<Product> products = <Product>[].obs;
   final Rx<ViewStatus> status = ViewStatus.loading.obs;
@@ -18,10 +21,17 @@ class ProductController extends GetxController {
   final RxBool isLoadingMore = false.obs;
   final RxBool loadMoreFailed = false.obs;
   final RxInt total = 0.obs;
+  final RxString searchQuery = ''.obs;
 
+  Timer? _debounce;
   int _requestId = 0;
 
   bool get hasMore => products.length < total.value;
+
+  String get headerTitle {
+    if (searchQuery.value.isNotEmpty) return '“${searchQuery.value}”';
+    return 'All products';
+  }
 
   @override
   void onInit() {
@@ -30,8 +40,27 @@ class ProductController extends GetxController {
     loadProducts();
   }
 
+  void onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(AppConstants.searchDebounce, () => _applySearch(value));
+  }
+
+  void clearSearch() {
+    _debounce?.cancel();
+    searchController.clear();
+    _applySearch('');
+  }
+
+  void _applySearch(String value) {
+    final query = value.trim();
+    if (query == searchQuery.value) return;
+    searchQuery.value = query;
+    loadProducts();
+  }
+
   Future<void> loadProducts() async {
     final requestId = ++_requestId;
+    if (scrollController.hasClients) scrollController.jumpTo(0);
     status.value = ViewStatus.loading;
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
@@ -71,9 +100,14 @@ class ProductController extends GetxController {
   }
 
   Future<ProductPage?> _fetchPage({required int skip}) async {
+    final isSearching = searchQuery.value.isNotEmpty;
     final data = await _api.getWithoutAuth(
-      url: ApiEndpoints.products,
-      query: {'limit': AppConstants.pageSize, 'skip': skip},
+      url: isSearching ? ApiEndpoints.search : ApiEndpoints.products,
+      query: {
+        'limit': AppConstants.pageSize,
+        'skip': skip,
+        if (isSearching) 'q': searchQuery.value,
+      },
       showError: false,
     );
     if (data is! Map) return null;
@@ -88,7 +122,9 @@ class ProductController extends GetxController {
 
   @override
   void onClose() {
+    _debounce?.cancel();
     scrollController.dispose();
+    searchController.dispose();
     super.onClose();
   }
 }
