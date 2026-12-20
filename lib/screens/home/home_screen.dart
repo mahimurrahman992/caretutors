@@ -8,6 +8,7 @@ import '../../core/enums/view_status.dart';
 import '../../core/theme/app_colors.dart';
 import '../../widgets/cart/cart_badge_button.dart';
 import '../../widgets/common/brand_title.dart';
+import '../../widgets/common/theme_toggle_button.dart';
 import '../../widgets/product/catalog_header.dart';
 import '../../widgets/product/catalog_status_view.dart';
 import '../../widgets/product/category_chip_bar.dart';
@@ -30,6 +31,8 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const BrandTitle(),
         actions: [
+          const ThemeToggleButton(),
+          SizedBox(width: 10.w),
           CartBadgeButton(onTap: () => Get.to(() => const CartScreen())),
           SizedBox(width: 16.w),
         ],
