@@ -6,7 +6,9 @@ import '../../controllers/category_controller.dart';
 import '../../controllers/product_controller.dart';
 import '../../core/enums/view_status.dart';
 import '../../core/theme/app_text.dart';
+import '../../widgets/cart/cart_badge_button.dart';
 import '../../widgets/common/brand_title.dart';
+import '../cart/cart_screen.dart';
 import '../product_details/product_details_screen.dart';
 import '../../widgets/product/catalog_header.dart';
 import '../../widgets/product/category_chip_bar.dart';
@@ -24,7 +26,13 @@ class HomeScreen extends StatelessWidget {
     final categoryController = Get.find<CategoryController>();
 
     return Scaffold(
-      appBar: AppBar(title: const BrandTitle()),
+      appBar: AppBar(
+        title: const BrandTitle(),
+        actions: [
+          CartBadgeButton(onTap: () => Get.to(() => const CartScreen())),
+          SizedBox(width: 16.w),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

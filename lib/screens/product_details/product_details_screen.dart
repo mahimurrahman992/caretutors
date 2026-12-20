@@ -3,11 +3,17 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
+import '../../controllers/cart_controller.dart';
 import '../../controllers/product_details_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/app_snackbar.dart';
 import '../../models/product.dart';
+import '../../widgets/cart/cart_badge_button.dart';
+import '../../widgets/common/bottom_action_bar.dart';
+import '../../widgets/common/morph_button.dart';
 import '../../widgets/common/round_icon_button.dart';
+import '../cart/cart_screen.dart';
 import '../../widgets/product/discount_tag.dart';
 import '../../widgets/product/price_row.dart';
 import '../../widgets/product/product_image_gallery.dart';
@@ -25,6 +31,7 @@ class ProductDetailsScreen extends StatelessWidget {
       ProductDetailsController(initialProduct),
       tag: '${initialProduct.id}',
     );
+    final cartController = Get.find<CartController>();
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -34,7 +41,42 @@ class ProductDetailsScreen extends StatelessWidget {
         leading: Center(
           child: RoundIconButton(icon: Icons.arrow_back_rounded, onTap: Get.back),
         ),
+        actions: [
+          CartBadgeButton(onTap: () => Get.to(() => const CartScreen())),
+          SizedBox(width: 16.w),
+        ],
       ),
+      bottomNavigationBar: Obx(() {
+        final product = detailsController.product.value;
+
+        return BottomActionBar(
+          child: Row(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText.caption('Price'),
+                  AppText.price(product.discountedPrice, size: 28),
+                ],
+              ),
+              SizedBox(width: 20.w),
+              Expanded(
+                child: MorphButton(
+                  label: product.inStock ? 'Add to cart' : 'Sold out',
+                  icon: Icons.shopping_bag_outlined,
+                  enabled: product.inStock,
+                  onPressed: () async {
+                    final added = cartController.addToCart(product);
+                    if (!added) AppSnackbar.show('Stock limit reached', 'You already have every available unit in your bag.', isError: true);
+                    return added;
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
       body: Obx(() {
         final product = detailsController.product.value;
 
