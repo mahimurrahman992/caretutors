@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import '../core/constants/api_endpoints.dart';
 import '../core/constants/app_constants.dart';
 import '../core/enums/view_status.dart';
+import '../core/utils/app_snackbar.dart';
 import '../models/category.dart';
 import '../models/product.dart';
 import '../models/product_page.dart';
@@ -77,10 +78,14 @@ class ProductController extends GetxController {
     loadProducts();
   }
 
-  Future<void> loadProducts() async {
+  Future<void> refreshProducts() => loadProducts(showLoader: false);
+
+  Future<void> loadProducts({bool showLoader = true}) async {
     final requestId = ++_requestId;
-    if (scrollController.hasClients) scrollController.jumpTo(0);
-    status.value = ViewStatus.loading;
+    if (showLoader) {
+      if (scrollController.hasClients) scrollController.jumpTo(0);
+      status.value = ViewStatus.loading;
+    }
     isLoadingMore.value = false;
     loadMoreFailed.value = false;
 
@@ -88,8 +93,12 @@ class ProductController extends GetxController {
     if (requestId != _requestId) return;
 
     if (page == null) {
+      if (!showLoader && status.value == ViewStatus.success) {
+        AppSnackbar.show('Could not refresh', _api.errorMessage.value, isError: true);
+        return;
+      }
       errorMessage.value = _api.errorMessage.value;
-      status.value = ViewStatus.error;
+      status.value = _api.noInternet.value ? ViewStatus.noInternet : ViewStatus.error;
       return;
     }
 
