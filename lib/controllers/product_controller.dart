@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../core/constants/api_endpoints.dart';
+import '../core/constants/app_constants.dart';
+import '../core/enums/view_status.dart';
+import '../models/product.dart';
+import '../models/product_page.dart';
+import '../services/api_service.dart';
+
+class ProductController extends GetxController {
+  final ApiService _api = ApiService.to;
+  final ScrollController scrollController = ScrollController();
+
+  final RxList<Product> products = <Product>[].obs;
+  final Rx<ViewStatus> status = ViewStatus.loading.obs;
+  final RxString errorMessage = ''.obs;
+  final RxBool isLoadingMore = false.obs;
+  final RxBool loadMoreFailed = false.obs;
+  final RxInt total = 0.obs;
+
+  int _requestId = 0;
+
+  bool get hasMore => products.length < total.value;
+
+  @override
+  void onInit() {
+    super.onInit();
+    scrollController.addListener(_onScroll);
+    loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    final requestId = ++_requestId;
+    status.value = ViewStatus.loading;
+    isLoadingMore.value = false;
+    loadMoreFailed.value = false;
+
+    final page = await _fetchPage(skip: 0);
+    if (requestId != _requestId) return;
+
+    if (page == null) {
+      errorMessage.value = _api.errorMessage.value;
+      status.value = ViewStatus.error;
+      return;
+    }
+
+    products.assignAll(page.products);
+    total.value = page.total;
+    status.value = products.isEmpty ? ViewStatus.empty : ViewStatus.success;
+  }
+
+  Future<void> loadMore() async {
+    if (isLoadingMore.value || !hasMore || status.value != ViewStatus.success) return;
+
+    final requestId = _requestId;
+    isLoadingMore.value = true;
+    loadMoreFailed.value = false;
+
+    final page = await _fetchPage(skip: products.length);
+    if (requestId != _requestId) return;
+
+    isLoadingMore.value = false;
+    if (page == null) {
+      loadMoreFailed.value = true;
+      return;
+    }
+
+    products.addAll(page.products);
+    total.value = page.total;
+  }
+
+  Future<ProductPage?> _fetchPage({required int skip}) async {
+    final data = await _api.getWithoutAuth(
+      url: ApiEndpoints.products,
+      query: {'limit': AppConstants.pageSize, 'skip': skip},
+      showError: false,
+    );
+    if (data is! Map) return null;
+    return ProductPage.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  void _onScroll() {
+    if (loadMoreFailed.value) return;
+    final position = scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 400) loadMore();
+  }
+
+  @override
+  void onClose() {
+    scrollController.dispose();
+    super.onClose();
+  }
+}
