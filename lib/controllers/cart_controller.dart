@@ -2,9 +2,19 @@ import 'package:get/get.dart';
 
 import '../models/cart_item.dart';
 import '../models/product.dart';
+import '../services/storage_service.dart';
 
 class CartController extends GetxController {
+  final StorageService _storage = StorageService.to;
+
   final RxList<CartItem> items = <CartItem>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    items.assignAll(_storage.getCart().map(CartItem.fromJson));
+    ever(items, (_) => _storage.saveCart(items.map((item) => item.toJson()).toList()));
+  }
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
